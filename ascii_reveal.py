@@ -57,9 +57,13 @@ def subject_mask(rgb):
     mask = np.full((sh, sw), cv2.GC_PR_BGD, np.uint8)
     cv2.ellipse(mask, (sw // 2, int(sh * .45)), (int(sw * .34), int(sh * .42)), 0, 0, 360, cv2.GC_PR_FGD, -1)
     mask[int(sh * .88):, int(sw * .2):] = cv2.GC_PR_FGD
-    cv2.ellipse(mask, (sw // 2, int(sh * .42)), (int(sw * .2), int(sh * .28)), 0, 0, 360, cv2.GC_FGD, -1)
+    cv2.ellipse(mask, (sw // 2, int(sh * .42)), (int(sw * .3), int(sh * .37)), 0, 0, 360, cv2.GC_FGD, -1)
     mask[:int(sh * .3), :int(sw * .08)] = cv2.GC_BGD
     mask[:int(sh * .3), int(sw * .95):] = cv2.GC_BGD
+    # Chest and shoulders fill the bottom of a portrait: pin them so clothing is never faded.
+    chest = np.array([(.3, .72), (.7, .72), (.88, 1), (.12, 1)]) * (sw, sh)
+    cv2.fillPoly(mask, [chest.astype(np.int32)], cv2.GC_FGD)
+    cv2.setRNGSeed(1)  # same photo, same mask, every run
     cv2.grabCut(small, mask, None, np.zeros((1, 65)), np.zeros((1, 65)), 6, cv2.GC_INIT_WITH_MASK)
     fg = np.isin(mask, (cv2.GC_FGD, cv2.GC_PR_FGD)).astype(np.uint8)
     fg = cv2.morphologyEx(fg, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
