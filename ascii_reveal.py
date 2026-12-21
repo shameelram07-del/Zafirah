@@ -95,8 +95,8 @@ def glyph_atlas(cell_w, cell_h):
     return np.stack(glyphs)
 
 
-def tone_grids(frames, cols, rows, dim_background):
-    clahe = cv2.createCLAHE(2.0, (4, 4))
+def tone_grids(frames, cols, rows, dim_background, contrast):
+    clahe = cv2.createCLAHE(contrast, (4, 4))
     keep = subject_mask(frames[0]) if dim_background else None
     grids = []
     for f in frames:
@@ -111,14 +111,14 @@ def tone_grids(frames, cols, rows, dim_background):
 
 
 class Reveal:
-    def __init__(self, frames, width, cell, dim_background, seed=7):
+    def __init__(self, frames, width, cell, dim_background, contrast=2.0, seed=7):
         self.cw, self.ch = cell, round(cell * 1.6)
         h, w = frames[0].shape[:2]
         self.cols = width // self.cw
         self.rows = int(self.cols * self.cw * h / w) // self.ch
         self.W, self.H = self.cols * self.cw // 2 * 2, self.rows * self.ch // 2 * 2
         self.atlas = glyph_atlas(self.cw, self.ch)
-        self.tones = tone_grids(frames, self.cols, self.rows, dim_background)
+        self.tones = tone_grids(frames, self.cols, self.rows, dim_background, contrast)
         self.rng = np.random.default_rng(seed)
         r, c = np.mgrid[:self.rows, :self.cols]
         self.home = np.stack([c.ravel() * self.cw, r.ravel() * self.ch], 1).astype(np.float32)
@@ -207,6 +207,7 @@ def main():
     ap.add_argument("--width", type=int, default=720, help="output width in pixels")
     ap.add_argument("--cell", type=int, default=5, help="character width in pixels; smaller = more detail")
     ap.add_argument("--dim-background", action="store_true", help="fade what is behind a centred person")
+    ap.add_argument("--contrast", type=float, default=2.0, help="local contrast; lower = softer")
     ap.add_argument("--fix-glare", action="store_true", help="remove green reflections on glasses")
     ap.add_argument("--out", help="save an MP4 instead of opening a window")
     ap.add_argument("--seconds", type=float, default=9)
@@ -218,7 +219,7 @@ def main():
         frames = [crop(f, box) for f in frames]
     if a.fix_glare:
         frames = [remove_green_glare(f) for f in frames]
-    show = Reveal(frames, a.width, a.cell, a.dim_background)
+    show = Reveal(frames, a.width, a.cell, a.dim_background, a.contrast)
     save(show, a.out, a.seconds) if a.out else live(show, a.test_seconds)
 
 
